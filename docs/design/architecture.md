@@ -1,9 +1,9 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.2.0
+version: 0.3.0
 status: draft
 scope: Phase 1
-last_updated: 2026-11-24
+last_updated: 2026-12-06
 language: en
 source_requirements: ../requirements/phase1.md
 ---
@@ -68,7 +68,7 @@ Next.js renders public pages using server-side data and returns the rendered pag
 **Boundaries and limitations:**
 - No direct browser calls to the Java API are planned for *public content retrieval*. Client-side interactions can still be used for UI behavior.
 - The project list is obtained server-side and filtered in the browser according to **AD-002**.
-- Contact-form submission is a separate write operation; its exact route is **not yet decided** and must not use public-page caching.
+- Contact-form submission is a separate, non-cacheable write operation routed through the Next.js server as specified in **AD-003**.
 - ISR does not guarantee availability for requests without a valid cache.
 - Revalidation intervals, cache keys, invalidation rules, error handling, and runtime rendering details remain **to be designed**.
 
@@ -109,10 +109,50 @@ Initial page request
 - Query parameters, URL persistence of active filters, pagination, and exact handling of partially specified dates are **not decided** here.
 - If the dataset grows significantly, the filtering strategy can be reassessed by a separately approved change.
 
+### AD-003 — Route contact-form submissions through the Next.js server (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Submit the public Contact form to a Next.js server-side endpoint on Vercel. The Next.js server forwards the submission over HTTPS to the Spring Boot API on Azure Container Apps. Only Spring Boot calls Resend to deliver an email to the recruitment address.
+
+**Submission flow:**
+
+```text
+Visitor's browser
+       |
+       | Contact form submission
+       v
+Next.js server / Vercel
+       |
+       | HTTPS request (server-to-server)
+       v
+Spring Boot API / Azure Container Apps
+       |
+       | Server-side validation, honeypot, rate limiting
+       v
+Resend API
+       |
+       v
+Recruitment email inbox
+```
+
+**Responsibilities and security boundaries:**
+- **Next.js:** Receive the form submission and forward it to the Java API. The frontend may show client-side validation feedback, submission state, and appropriate success/error messages.
+- **Spring Boot:** Perform authoritative input validation, inspect the honeypot, enforce request rate limiting before email delivery, build the server-generated subject `CareerLens Portfolio Contact from {senderName}`, and invoke Resend.
+- **Resend:** Deliver the outbound email using a verified sending domain and server-side credentials.
+- Do **not** store the inquiry in PostgreSQL.
+- Keep Resend credentials and the recruitment email address out of browser-exposed code and client environment variables.
+- The contact submission is a **write operation**, and must not be cached through ISR or public-page caching.
+- Do not trust arbitrary client-provided IP forwarding headers when determining rate-limit identity. Specify trusted-proxy handling and rate-limit keys in detailed design; requests reach Java through Vercel's server layer.
+
+**Rationale:** Maintains a consistent browser-to-Next.js boundary and avoids browser-to-Azure cross-origin requests for contact submissions. The backend remains the owner of business rules, anti-abuse controls, and email delivery.
+
+**Explicitly deferred:** Next.js Server Action vs Route Handler, Java endpoint contract and error responses, timeout/retry behavior, anti-abuse thresholds, and trusted-proxy configuration. These choices must not change the agreed submission flow.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
-- Contact-form submission path and abuse controls.
+- Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Java backend application layering and dependency choices.
 - Database physical schema, constraints, and migration strategy.
 - REST API endpoints, response envelopes, and error contracts.
