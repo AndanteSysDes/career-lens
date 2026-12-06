@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.21.0
+version: 0.22.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -713,11 +713,27 @@ The example structure and file names are not final implementation paths.
 
 **Explicitly deferred:** Seed script language and format (SQL vs other developer tooling), exact seed folder paths, transaction/rollback behavior, environment-specific execution procedure, and content authoring/review workflow.
 
+### AD-022 — PostgreSQL integration tests with Testcontainers (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use **Testcontainers with PostgreSQL** for automated backend integration tests that depend on the database, rather than substituting an H2 in-memory database for those tests. Keep ordinary Service-layer unit tests independent of Docker and database startup.
+
+**Testing approach:**
+- **Unit tests:** Use JUnit 5 and focused test doubles/mocks (e.g. Mockito) to test Service business rules, validation decisions and other logic without starting PostgreSQL.
+- **Database integration tests:** Start an isolated PostgreSQL test container via Testcontainers, run the actual Flyway migrations, and verify Spring Data JPA mappings, repository behavior, keys, constraints, and relevant queries against PostgreSQL.
+- **Boundary/integration tests:** Add controller/API checks where helpful; do not make a database container mandatory for tests that do not interact with persistence.
+- **CI:** Ensure the selected integration-test suite runs in a CI environment that supports the required container runtime; failing tests must block unsafe merges/deployments when the CI workflow is configured.
+
+**Rationale:** CareerLens uses PostgreSQL-specific database behavior, Flyway migrations, CHECK constraints and composite primary keys. Testing against the same database engine catches incompatibilities that H2 may not reproduce, while keeping most unit tests fast and straightforward.
+
+**Explicitly deferred:** Exact test classes, container reuse/lifecycle, supported Java/Spring Boot/Testcontainers version compatibility, CI runner/container setup, test data fixtures, and which CI workflow stages run each suite.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
-- Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
+- Detailed Java naming conventions, dependency versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, exact classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
