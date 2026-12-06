@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.9.0
+version: 0.10.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -358,13 +358,46 @@ Content-Type: application/json
 
 **Rationale:** Direct resource representations simplify Next.js consumption and avoid unnecessary wrappers for a relatively small, HTTP-based API while preserving standard REST semantics.
 
+### AD-010 — RFC 9457 Problem Details for API errors (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use **RFC 9457 Problem Details for HTTP APIs** as the standard response format for errors produced by the Spring Boot REST API. Prefer Spring Framework's `ProblemDetail` and centralized exception mapping (for example via `@RestControllerAdvice`) rather than a bespoke global JSON error wrapper.
+
+**Example error response (illustrative):**
+
+```http
+HTTP/1.1 404 Not Found
+Content-Type: application/problem+json
+
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "The requested project was not found.",
+  "instance": "/api/v1/projects/unknown-project"
+}
+```
+
+**Guidelines:**
+- Use appropriate HTTP error status codes (e.g. `400` for invalid input, `404` for missing public content, `429` for rate limits, and `500` for unexpected server errors).
+- Generate Problem Details responses consistently; include only fields that are meaningful and safe for clients. RFC 9457 defines a standard set of fields; each field is not universally mandatory.
+- Use `type` and HTTP status, or a separately agreed machine-readable extension, for client-side error handling; do not programmatically parse human-oriented `detail` wording.
+- Do not expose stack traces, sensitive configuration, database details, Resend credentials, or other internal information in public errors.
+- Keep error payload handling distinct from the **unwrapped success responses** approved in AD-009.
+- Next.js may translate error states into suitable end-user-facing feedback.
+
+**Rationale:** An interoperable error format is easier to document, test, and consume from Next.js, and reduces unnecessary custom error-handling boilerplate.
+
+**Explicitly deferred:** Exact exception-to-status mappings, validation field-error extensions, localization of user-facing messages, precise public error `type` values, and API error test cases.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- REST API endpoints, concrete DTO schemas, collection/pagination contracts, and error contracts.
+- REST API endpoints, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
