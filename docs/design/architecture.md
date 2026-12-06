@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.8.0
+version: 0.9.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -329,13 +329,42 @@ This layout is **illustrative**, not a requirement to create every listed class 
 
 **Explicitly deferred:** Exact package namespace, naming conventions for DTOs/entities, cross-feature dependencies, and detailed folder/subpackage layout.
 
+### AD-009 — Unwrapped success response bodies for REST APIs (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** On successful requests, Spring Boot REST API endpoints return the resource representation directly as a JSON object or array (as appropriate), rather than enclosing it in a generic `{ "success": true, "data": ..., "message": ... }` wrapper.
+
+**Example (illustrative, not the approved Project DTO schema):**
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": 1,
+  "slug": "career-lens",
+  "title": "CareerLens Portfolio"
+}
+```
+
+**Guidelines:**
+- Convey the outcome through standard HTTP status codes rather than redundant fields such as `success: true`.
+- Return directly serialized, purpose-built response DTOs, not JPA entities.
+- Collections may use JSON arrays; the exact pagination/metadata contract is deferred until endpoint design.
+- An endpoint with no response body may use a suitable status such as `204 No Content`; this decision does not require every successful response to contain JSON.
+- **Error response formatting is a separate, pending design decision** and must not be inferred from this success-body rule.
+- The example fields are only a shape illustration; actual Project DTO fields, translation behavior, HTTP routes, and response schemas are not approved here.
+
+**Rationale:** Direct resource representations simplify Next.js consumption and avoid unnecessary wrappers for a relatively small, HTTP-based API while preserving standard REST semantics.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- REST API endpoints, response envelopes, and error contracts.
+- REST API endpoints, concrete DTO schemas, collection/pagination contracts, and error contracts.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
