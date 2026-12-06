@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.22.0
+version: 0.23.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -729,12 +729,42 @@ The example structure and file names are not final implementation paths.
 
 **Explicitly deferred:** Exact test classes, container reuse/lifecycle, supported Java/Spring Boot/Testcontainers version compatibility, CI runner/container setup, test data fixtures, and which CI workflow stages run each suite.
 
+### AD-023 — PostgreSQL DATE values with explicit date precision for project periods (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Store project start and optional end periods using PostgreSQL **`DATE`** fields together with an explicit precision field indicating whether a date is known to the **day, month, or year**. Map date values to Java `LocalDate` and represent the precision explicitly in the Java domain/persistence model.
+
+**Illustrative persisted values:**
+
+```text
+start_date = 2023-04-01
+start_precision = MONTH
+
+end_date = 2025-03-01
+end_precision = MONTH
+```
+
+Here, day `01` is a normalized storage value for a month-precision date, **not a claim that the project started or ended on the first day of that month**.
+
+**Guidelines:**
+- A project must have a start date or start period; end date/period is optional. A null end date means no end period has been supplied and may be displayed as ongoing when appropriate.
+- Use matching precision metadata whenever a partial date is stored; permitted precisions are `YEAR`, `MONTH`, and `DAY`. For `YEAR`, normalize the stored date to January 1; for `MONTH`, use the first day of that month.
+- Render dates according to their explicit precision so unknown day/month details are never presented as factual. Localize date display to the current site language.
+- Support the approved project ordering: Professional before Personal Project, and reverse chronology within each parent category using stored start-period values. The exact handling of equal/partially specified dates and deterministic tie-breaks remains to be finalized.
+- Add database constraints and application validation to keep date and precision combinations consistent and to prevent clearly invalid date ranges without making unwarranted assumptions about missing partial-date components.
+- Keep period representation independent of translations; it belongs to shared `Project` data.
+
+**Rationale:** Native PostgreSQL date values are convenient for filtering and chronological sorting, while explicit precision preserves the distinction between an exact date and an approximate year/month period used in employment and project timelines.
+
+**Explicitly deferred:** Exact DDL column names and nullability constraints, full validation semantics for partially specified ranges, ongoing-period display wording, sort tie-breaks, and DTO/date formatting decisions.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, exception/transaction conventions, and test/CI execution configuration.
-- Remaining database physical schema (including junction keys, exact classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
+- Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
