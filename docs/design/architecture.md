@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.11.0
+version: 0.12.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -438,13 +438,37 @@ GET /api/v1/projects?lang=en
 
 **Explicitly deferred:** Final locale parameter naming and placement, response DTO schemas, fallback behavior for missing translations, behavior for unsupported language values, and full endpoint definitions.
 
+### AD-012 — Shared, human-readable project slugs in public URLs (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use a human-readable, URL-safe **slug** to identify projects in public Project Detail page URLs, rather than a numeric database ID. Use the **same slug** across the English and Japanese URL variants.
+
+**Illustrative URLs:**
+
+```text
+/en/projects/career-lens
+/ja/projects/career-lens
+```
+
+**Guidelines:**
+- Keep each project's `slug` as a language-independent attribute on the `Project` record, consistent with the approved logical data model.
+- Require slugs to be unique across projects and enforce uniqueness in PostgreSQL (the concrete migration will be defined during physical schema design).
+- Use a separate internal primary key where appropriate for relational integrity and persistence; do not make a sequential numeric ID the public URL identifier.
+- Next.js resolves the slug from the localized project detail route and retrieves the corresponding **published** project through the Spring Boot API. Unpublished projects must not be exposed; unknown or unpublished slugs produce an appropriate not-found result.
+- Treat slugs as stable public identifiers to avoid breaking shared links. Exact slug editing, redirect rules, allowed characters and normalization are to be specified later.
+
+**Rationale:** Readable links are easier to share and understand, while a common slug across locales supports straightforward language switching and keeps relational database identifiers separate from the public URL contract.
+
+**Explicitly deferred:** Final Project Detail API path, slug validation/normalization, slug changes and redirects, physical key types, and full not-found response contracts.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- REST API endpoints, language parameter/fallback behavior, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- REST API endpoints, language parameter/fallback behavior, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
