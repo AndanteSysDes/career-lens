@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.23.0
+version: 0.24.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -759,9 +759,28 @@ Here, day `01` is a normalized storage value for a month-precision date, **not a
 
 **Explicitly deferred:** Exact DDL column names and nullability constraints, full validation semantics for partially specified ranges, ongoing-period display wording, sort tie-breaks, and DTO/date formatting decisions.
 
+### AD-024 — Safe rendering of plain Markdown, without MDX (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Render project descriptions stored as Markdown using a **standard Markdown renderer in Next.js**, not MDX. Treat content retrieved from PostgreSQL through the Spring Boot API as **textual Markdown**, never as executable JSX or JavaScript.
+
+**Guidelines:**
+- Render ordinary Markdown syntax such as headings, emphasis, links, lists, and fenced code blocks as formatted content.
+- **Do not enable raw HTML execution/rendering from Markdown.** Prefer a renderer that skips or escapes HTML embedded in Markdown, and apply safe URL/link handling to disallow dangerous protocols such as `javascript:`.
+- Do not interpret Markdown as MDX or permit embedded arbitrary React components or executable source.
+- Render Markdown in the intended language returned by the localized public API (AD-011/AD-015); keep narrative content fields distinct per the approved requirements.
+- Keep optional Markdown sections omitted when empty, following the approved Project Detail requirements.
+- Cover potentially unsafe input in tests, especially embedded HTML, links, and code blocks.
+
+**Rationale:** Regular Markdown covers the Phase 1 portfolio's needs for readable technical explanations without the additional complexity and executable-content risks of MDX.
+
+**Explicitly deferred:** The specific Markdown library, optional syntax extensions (e.g. tables), code highlighting, styling and the exact implementation of link/URL safety checks.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
+- Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
