@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.14.0
+version: 0.15.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -516,13 +516,34 @@ GET /api/v1/projects/career-lens?lang=en
 
 **Explicitly deferred:** Final URL naming and versioning, HTTP method contracts for Contact, response DTO schemas, endpoint-specific errors, list pagination, language fallback behavior, and query parameter validation.
 
+### AD-015 — English fallback with detection of missing translations (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** When localized content exists but its **requested-language translation is missing**, return the available **English translation as a fallback** rather than failing the entire request solely because the requested translation is absent. **Detect and surface the translation gap** to developers so missing translations are not silently ignored.
+
+**Scope and rules:**
+- The Phase 1 supported languages remain **English (`en`) and Japanese (`ja`)**; adding Swedish (`sv`) or other languages is a future possibility, not a Phase 1 deliverable.
+- For a supported requested language: return that translation when available. If absent, use English **only if an English translation exists**. If the English translation is also absent, treat this as an unresolved content/data error rather than returning an invented or empty translation.
+- Do not use fallback to make an unknown project, an unpublished project, or an unsupported `lang` value appear valid. Their handling is separate.
+- Record missing translations through safe application diagnostics (logging and/or test checks) without leaking sensitive information or creating an excessive logging burden.
+- Ensure Next.js can distinguish the **requested language** from the **language actually returned**, so it can communicate an English fallback to visitors when appropriate. The exact metadata channel/DTO field or response header is deferred to API detailed design.
+- Keep the client-facing success response unwrapped (AD-009) and avoid returning both full translations as part of this fallback mechanism (AD-011).
+- Cache entries remain scoped to the **requested language** (AD-013). A cached fallback must not be mistaken for a completed translation when content is updated.
+- **Do not weaken the approved Phase 1 translation-completeness requirement:** all required English and Japanese content, including full project descriptions, must be authored and verified before release. Fallback is defensive runtime behavior, not permission to ship missing translations.
+- For any future additional language, apply the same fallback principle only after that language is explicitly supported and its publication requirements are decided.
+
+**Rationale:** An English fallback preserves access to content during exceptional translation gaps and supports future multilingual expansion, while explicit detection and release-time completeness checks prevent the fallback from hiding incomplete English/Japanese deliverables.
+
+**Explicitly deferred:** Exact fallback metadata in responses, diagnostics/alerting implementation, translation-completeness validation workflow, and the error contract when both requested and English translations are unavailable.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- Final REST API endpoint paths/contracts, missing/invalid language parameter and translation fallback behavior, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
