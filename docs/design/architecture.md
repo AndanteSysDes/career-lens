@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.13.0
+version: 0.14.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -488,13 +488,41 @@ GET /api/v1/projects/career-lens?lang=ja
 
 **Explicitly deferred:** The response to missing or unsupported `lang` values, absent translation records, final endpoint paths and other input validation details.
 
+### AD-014 — Resource-specific public REST API endpoints (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Expose public portfolio content through **resource-specific REST API endpoints** for Profile, Skills, and Projects (including Project Detail), rather than requiring Next.js to retrieve all portfolio content from one combined `/portfolio` endpoint.
+
+**Illustrative endpoint layout (paths are not finalized):**
+
+```http
+GET /api/v1/profile?lang=en
+GET /api/v1/skills?lang=en
+GET /api/v1/projects?lang=en
+GET /api/v1/projects/career-lens?lang=en
+```
+
+**Guidelines:**
+- Each feature owns its API controller and related application/service/data-access logic according to AD-008 (Package by Feature) and AD-005 (Layered Architecture).
+- Keep endpoint responsibility focused on its corresponding resource; Next.js may request only the data required by a particular page.
+- Continue to fetch public content on the Next.js server (AD-001), use the explicit `lang` query parameter (AD-013), and return unwrapped successful response bodies (AD-009).
+- Keep the existing approved client-side filtering behavior for the published Projects list (AD-002).
+- Project Detail is a project-specific resource identified publicly by its language-independent slug (AD-012).
+- Contact form submission remains a separate write workflow, routed through the Next.js server and Spring Boot per AD-003.
+- This decision does not require one Java class per listed path or prohibit future aggregation if a measured need arises.
+
+**Rationale:** Focused resource endpoints align with the approved feature-based package organization, make caching and testing more targeted, and avoid sending unrelated Profile, Skills, and Projects data with every request.
+
+**Explicitly deferred:** Final URL naming and versioning, HTTP method contracts for Contact, response DTO schemas, endpoint-specific errors, list pagination, language fallback behavior, and query parameter validation.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- REST API endpoints, missing/invalid language parameter and translation fallback behavior, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- Final REST API endpoint paths/contracts, missing/invalid language parameter and translation fallback behavior, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
