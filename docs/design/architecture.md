@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.10.0
+version: 0.11.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -391,13 +391,60 @@ Content-Type: application/problem+json
 
 **Explicitly deferred:** Exact exception-to-status mappings, validation field-error extensions, localization of user-facing messages, precise public error `type` values, and API error test cases.
 
+### AD-011 — Language-specific REST API responses (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** For public localized content, return **only the language requested by Next.js**, rather than returning English and Japanese translations together in each API response. Next.js determines the requested language from the approved `/en/` or `/ja/` route; Spring Boot retrieves the corresponding records from the separate translation tables and maps them to a language-specific response DTO.
+
+**Illustrative flow:**
+
+```text
+Next.js /en/projects
+       |
+       | request language: en
+       v
+Spring Boot public projects API
+       |
+       v
+ProjectTranslation (en) + nonlocalized Project fields
+       |
+       v
+Response DTO containing English text only
+```
+
+**Example (illustrative, not a finalized endpoint contract):**
+
+```http
+GET /api/v1/projects?lang=en
+```
+
+```json
+{
+  "slug": "career-lens",
+  "title": "CareerLens Portfolio",
+  "summary": "A full-stack portfolio application."
+}
+```
+
+**Rules:**
+- Keep translatable content in the approved language-specific translation tables; language-independent technical names, IDs, taxonomy and other relevant fields may be shared.
+- Fetch and serialize just the specified translation, without requiring the frontend to select between multiple translation objects.
+- Ensure Next.js public-read caching distinguishes the requested language; English and Japanese responses must not be mixed.
+- Preserve AD-001: public content is fetched server-side by Next.js; the browser is not the direct API client for these reads.
+- Preserve AD-009 (unwrapped success responses) and AD-010 (Problem Details errors).
+
+**Rationale:** Aligns the API boundary with language-specific routes, reduces unnecessary payloads, and keeps localized data selection inside the Java backend.
+
+**Explicitly deferred:** Final locale parameter naming and placement, response DTO schemas, fallback behavior for missing translations, behavior for unsupported language values, and full endpoint definitions.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- REST API endpoints, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- REST API endpoints, language parameter/fallback behavior, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
