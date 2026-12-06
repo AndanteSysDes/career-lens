@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.3.0
+version: 0.4.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -148,6 +148,40 @@ Recruitment email inbox
 **Rationale:** Maintains a consistent browser-to-Next.js boundary and avoids browser-to-Azure cross-origin requests for contact submissions. The backend remains the owner of business rules, anti-abuse controls, and email delivery.
 
 **Explicitly deferred:** Next.js Server Action vs Route Handler, Java endpoint contract and error responses, timeout/retry behavior, anti-abuse thresholds, and trusted-proxy configuration. These choices must not change the agreed submission flow.
+
+### AD-004 — Single repository (monorepo) for Phase 1 (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Maintain the Next.js frontend, Spring Boot backend, and project documentation in the **same GitHub repository**, `AndanteSysDes/career-lens`.
+
+**Target repository layout:**
+
+```text
+career-lens/
+├── README.md
+├── docs/
+│   ├── requirements/
+│   │   └── phase1.md
+│   └── design/
+│       └── architecture.md
+├── frontend/
+│   └── ... Next.js application ...
+└── backend/
+    └── ... Spring Boot application ...
+```
+
+**Boundaries:**
+- `frontend/` owns the Next.js/TypeScript application; it is independently built and deployed to **Vercel**.
+- `backend/` owns the Java/Spring Boot application; it is independently built, tested, and deployed to **Azure Container Apps**.
+- `docs/` contains approved requirements and design documentation in English, with cross-references as appropriate.
+- Use GitHub Actions for backend CI/CD and Vercel Git integration for frontend deployments, as already approved in the requirements.
+- A single repository does **not** imply a single deployment artifact or a shared runtime.
+- The existing `Portfolio-Next.js` project is a source for frontend reuse. Its concrete migration/import steps will be planned and reviewed separately; this decision does not authorize moving or overwriting code now.
+
+**Rationale:** Centralized review of the documentation and two applications makes cross-cutting changes easier to track and supports incremental AI-assisted development, while retaining independent build and deployment boundaries.
+
+**Explicitly deferred:** Dependency/build versions, per-directory tooling and test configuration, workflow path filters, branching/PR policy details, and the precise migration procedure.
 
 ## 4. Open Basic-design Topics
 
