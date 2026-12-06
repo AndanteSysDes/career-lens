@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.18.0
+version: 0.19.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -624,12 +624,38 @@ private Long id;
 
 **Explicitly deferred:** Final physical schema, exact keys for translation/link tables, foreign-key constraints, indexes, identity generation details beyond the selected approach, and SQL migration contents.
 
+### AD-019 — Fixed project classification with Java enums and PostgreSQL constraints (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Represent the approved, fixed **Project parent category** and **subcategory** classification using Java `enum` types, with database-level integrity constraints (for example PostgreSQL `CHECK` constraints) to reject unknown values and invalid parent/subcategory pairings. Do **not** create separate `category` or `subcategory` lookup tables in Phase 1.
+
+**Approved classification:**
+
+| Parent category | Allowed subcategories |
+| --- | --- |
+| Professional | Employment; Freelance |
+| Personal Project | School Assignment; Personal Learning Project; Independent Project |
+
+**Guidelines:**
+- Each project has exactly **one** required parent category and **one** required subcategory belonging to that parent. Keep the approved model single-valued, not a tag-based many-to-many classification.
+- Use stable, language-independent machine values in persistence and API data; localize display labels in the frontend as needed.
+- Prefer explicitly stored string codes (for example a well-defined `EnumType.STRING` mapping) rather than ordinal-based enum persistence, which can change meaning if enum ordering changes.
+- Enforce non-null classification values and the allowed **combination** of category and subcategory using Flyway-managed PostgreSQL constraints; validating the two fields independently is insufficient.
+- Validate classification in the Service layer as appropriate, while keeping database constraints as the final integrity guarantee.
+- Adding or changing classification values later requires a reviewed Java/API and Flyway schema change; there is no Phase 1 administrator-managed taxonomy.
+- Keep existing client-side filter rules and ordering from AD-002 and the approved Phase 1 requirements unchanged.
+
+**Rationale:** These categories are predefined and small. Enums plus database constraints provide straightforward type safety and robust integrity without the extra tables and joins of a database-managed category catalog.
+
+**Explicitly deferred:** Final enum constant names and stored string codes, exact constraint SQL and Flyway migrations, mapping error responses, localized display labels, and any future editable category system.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
-- Remaining database physical schema (including translation/junction keys, constraints, and indexes); Flyway execution orchestration and migration safety procedures.
+- Remaining database physical schema (including translation/junction keys, exact classification constraints, and indexes); Flyway execution orchestration and migration safety procedures.
 - Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
