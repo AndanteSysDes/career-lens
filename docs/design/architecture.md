@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.16.0
+version: 0.17.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -147,7 +147,7 @@ Recruitment email inbox
 
 **Rationale:** Maintains a consistent browser-to-Next.js boundary and avoids browser-to-Azure cross-origin requests for contact submissions. The backend remains the owner of business rules, anti-abuse controls, and email delivery.
 
-**Explicitly deferred:** Next.js Server Action vs Route Handler, Java endpoint contract and error responses, timeout/retry behavior, anti-abuse thresholds, and trusted-proxy configuration. These choices must not change the agreed submission flow.
+**Explicitly deferred:** Detailed Next.js form action and UI feedback contracts, Java endpoint contract and error responses, timeout/retry behavior, anti-abuse thresholds, and trusted-proxy configuration. The Next.js entry point is now decided in AD-017. These details must not change the agreed submission flow.
 
 ### AD-004 — Single repository (monorepo) for Phase 1 (Approved)
 
@@ -556,10 +556,47 @@ GET /api/v1/projects/career-lens?lang=en
 
 **Explicitly deferred:** Exact revalidation interval (an hour was illustrative, not approved), page-vs-fetch caching mechanics, per-resource cache policy, revalidation error handling, cache freshness tests, and future on-demand invalidation if requirements change.
 
+### AD-017 — Next.js Server Action for Contact form submission (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Receive Contact form submissions through a **Next.js Server Action** in the App Router, instead of implementing a separate Next.js Route Handler for the primary form submission flow. The Server Action forwards the submission over HTTPS to the Spring Boot API. The Spring Boot backend remains responsible for authoritative validation, honeypot enforcement, rate limiting, subject generation, and Resend delivery as approved in AD-003.
+
+**Submission flow:**
+
+```text
+Browser form
+     |
+     | Next.js form action submission
+     v
+Next.js Server Action (Vercel)
+     |
+     | server-to-server HTTPS request
+     v
+Spring Boot Contact API (Azure Container Apps)
+     |
+     | validation, honeypot, rate limiting, Resend
+     v
+Recipient email inbox
+```
+
+**Guidelines:**
+- Use Next.js App Router Server Actions and integrate the Contact form with a server-side action for submission state and validation feedback.
+- Validate and constrain form inputs at the application boundary as appropriate, but **do not substitute** that for the Java backend's authoritative validation and anti-abuse controls.
+- Treat Server Actions as externally invokable server entry points: do not assume they are private merely because there is no hand-written Route Handler.
+- Keep the Spring Boot API destination and any server-only configuration out of client-exposed environment variables. Protect credentials; only the backend can invoke Resend using its secret API key.
+- Never store contact form messages in the database, and never cache the submission.
+- Preserve the exact submission flow specified by AD-003, and do not weaken the precautions about untrusted IP forwarding headers for rate limiting.
+- Confirm the existing frontend's App Router compatibility before implementing or migrating code; this decision does not authorize an immediate frontend migration.
+
+**Rationale:** For a first-party portfolio form, Server Actions provide a concise integration with Next.js form handling without introducing an unnecessary second frontend API layer.
+
+**Explicitly deferred:** Exact Server Action interface, request validation and feedback UX, Spring Boot Contact endpoint and response contract, origin/CSRF behavior of the deployed app, timeouts, resend/retry semantics, and rate-limiting implementation.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
-- Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
+- Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
 - Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
