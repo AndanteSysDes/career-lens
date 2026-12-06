@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.7.0
+version: 0.8.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -289,11 +289,51 @@ The example filenames illustrate the convention; the actual migrations and table
 
 **Explicitly deferred:** Exact DDL, initial schema version files, local/test/prod migration execution timing, deployment migration orchestration, repair/recovery procedures, and PostgreSQL connection configuration.
 
+### AD-008 — Package by Feature within the Layered Architecture (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Organize the Spring Boot backend using **Package by Feature**. Within each feature package, retain the approved **Controller → Service → Repository** separation (AD-005).
+
+**Illustrative source organization:**
+
+```text
+backend/
+└── src/main/java/com/careerlens/
+    ├── project/
+    │   ├── ProjectController.java
+    │   ├── ProjectService.java
+    │   ├── ProjectRepository.java
+    │   ├── ProjectEntity.java
+    │   └── ... project-specific DTOs and translations ...
+    ├── skill/
+    │   └── ... skill-specific layers ...
+    ├── profile/
+    │   └── ... profile-specific layers ...
+    ├── contact/
+    │   └── ... contact-specific layers ...
+    └── common/
+        └── ... narrowly shared cross-cutting components ...
+```
+
+This layout is **illustrative**, not a requirement to create every listed class or subpackage. The actual Java root package name and final class layout will be fixed during implementation setup.
+
+**Rules:**
+- Keep each feature's controllers, services, repositories, entities, and DTOs together where they are needed.
+- Preserve the layered responsibilities and dependency flow; package proximity must not allow HTTP controllers to bypass services and directly access persistence.
+- Avoid putting feature-specific logic into `common/`; place only genuinely shared concerns there.
+- Introduce additional subpackages within a feature only when complexity warrants them.
+- Use small, feature-scoped changes and tests to support iterative AI-assisted development.
+
+**Rationale:** Changes to Projects, Skills, Profile, or Contact remain localized, making the codebase easier to navigate, review and extend without sacrificing the established layered architecture.
+
+**Explicitly deferred:** Exact package namespace, naming conventions for DTOs/entities, cross-feature dependencies, and detailed folder/subpackage layout.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
-- Java package organization, dependency versions, and exception/transaction conventions.
+- Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
 - REST API endpoints, response envelopes, and error contracts.
 - Availability, monitoring, and deployment configuration.
