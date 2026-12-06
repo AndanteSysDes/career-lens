@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.19.0
+version: 0.20.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -650,12 +650,43 @@ private Long id;
 
 **Explicitly deferred:** Final enum constant names and stored string codes, exact constraint SQL and Flyway migrations, mapping error responses, localized display labels, and any future editable category system.
 
+### AD-020 — Composite keys for localized translation records (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use a **composite primary key consisting of the parent record's ID and the language code** for dedicated translation tables, including `ProjectTranslation` and `ProfileTranslation`, rather than introducing a separate generated numeric identifier for each translation row.
+
+**Illustrative database definition:**
+
+```sql
+CREATE TABLE project_translations (
+    project_id BIGINT NOT NULL REFERENCES projects(id),
+    language VARCHAR(5) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    PRIMARY KEY (project_id, language)
+);
+```
+
+This SQL is schematic; the final table name, foreign-key action, full fields, types and other constraints will be set by Flyway migrations.
+
+**Guidelines:**
+- Ensure exactly **at most one** translation row exists for a given parent and language; the composite primary key directly enforces this uniqueness.
+- Map the composite identifier using a supported JPA technique such as `@EmbeddedId` (or `@IdClass` where justified); keep mapping consistent with the chosen repository access patterns.
+- Make the parent foreign key non-null and enforce referential integrity in PostgreSQL.
+- Keep shared, language-independent data in parent tables; translated fields remain in the corresponding translation tables, consistent with the approved requirements and AD-011.
+- The composite-key strategy does **not** by itself guarantee that both English and Japanese translations exist. Enforce Phase 1 translation completeness through separate validation/tests, consistent with AD-015.
+- This choice does not modify AD-018's `BIGINT` generated primary keys for main entities; translation and association tables may use composite keys where appropriate.
+
+**Rationale:** Translation rows are naturally identified by their owning record and language, so a composite key expresses that relationship directly while avoiding a redundant surrogate ID.
+
+**Explicitly deferred:** Final JPA key mapping implementation, exact SQL DDL and foreign-key behavior, schema/index details, and translation-completeness validation workflow.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
-- Remaining database physical schema (including translation/junction keys, exact classification constraints, and indexes); Flyway execution orchestration and migration safety procedures.
+- Remaining database physical schema (including junction keys, exact classification constraints, and indexes); Flyway execution orchestration and migration safety procedures.
 - Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
