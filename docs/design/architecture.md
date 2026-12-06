@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.20.0
+version: 0.21.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -681,12 +681,44 @@ This SQL is schematic; the final table name, foreign-key action, full fields, ty
 
 **Explicitly deferred:** Final JPA key mapping implementation, exact SQL DDL and foreign-key behavior, schema/index details, and translation-completeness validation workflow.
 
+### AD-021 — Separate content seed scripts from Flyway schema migrations (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Keep **database schema evolution** under versioned Flyway migrations, and maintain **initial and subsequent portfolio content entry** in separate, explicit seed/developer scripts. Do not rely on new Flyway schema migrations for every update to Profile, Skills, Projects, or translations.
+
+**Illustrative organization:**
+
+```text
+backend/
+├── src/main/resources/db/migration/
+│   ├── V1__create_tables.sql
+│   └── ... schema migrations ...
+└── scripts/seed/
+    └── ... reviewed content SQL or developer scripts ...
+```
+
+The example structure and file names are not final implementation paths.
+
+**Guidelines:**
+- Use Flyway for versioned structural changes, constraints, indexes, and other schema evolution, consistent with AD-007.
+- Manage the initial portfolio records and later editorial content changes through explicitly executed scripts, outside the migration history for schema changes. A Phase 1 administration UI is **not** required or authorized.
+- Make seeding **safe to rerun**, for example by using stable natural identifiers such as project slugs and appropriate `INSERT ... ON CONFLICT DO UPDATE` statements, with referential integrity and translation keys respected. Avoid creating duplicate records.
+- Do not silently overwrite editorial content or delete production data during routine seed runs. Review script behavior and data impact before executing on shared/production databases.
+- Seed execution must be an **intentional administrative/deployment-time operation**, not an automatic side effect of routine application startup or public requests.
+- Keep secrets out of Git; use authorized, protected database credentials for seed execution. Runtime application database access remains exclusively through the Spring Boot API, while development/deployment-time data administration follows the existing approved exception.
+- Keep the approved English and Japanese translation-completeness requirement (AD-015); separate seeding does not exempt records from that requirement.
+
+**Rationale:** Portfolio content is likely to change more frequently than its database schema. Separation keeps structural migrations stable and reviewable while allowing simple, controlled content maintenance without building an administration backend in Phase 1.
+
+**Explicitly deferred:** Seed script language and format (SQL vs other developer tooling), exact seed folder paths, transaction/rollback behavior, environment-specific execution procedure, and content authoring/review workflow.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
-- Remaining database physical schema (including junction keys, exact classification constraints, and indexes); Flyway execution orchestration and migration safety procedures.
+- Remaining database physical schema (including junction keys, exact classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
