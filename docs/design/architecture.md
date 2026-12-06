@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.4.0
+version: 0.5.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -183,11 +183,53 @@ career-lens/
 
 **Explicitly deferred:** Dependency/build versions, per-directory tooling and test configuration, workflow path filters, branching/PR policy details, and the precise migration procedure.
 
+### AD-005 — Layered Architecture for the Spring Boot backend (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Implement the Phase 1 Java/Spring Boot backend using a **Layered Architecture**, with clear responsibilities for the Controller, Service, and Repository layers.
+
+**Primary dependency and request flow:**
+
+```text
+Next.js server (Vercel)
+         |
+         | HTTPS / REST
+         v
+Controller (HTTP requests, validation entry point, response/DTO mapping)
+         |
+         v
+Service (business rules and application orchestration)
+         |
+         v
+Repository (data access abstraction/implementation)
+         |
+         v
+PostgreSQL (Supabase)
+```
+
+**Responsibilities:**
+- **Controller:** Expose HTTP endpoints; receive and parse requests; apply request-boundary validation and map application results to HTTP responses. Keep business logic out of controllers.
+- **Service:** Implement business rules, public-visibility checks and application orchestration; coordinate data access and external services where applicable.
+- **Repository:** Encapsulate persistence and database queries; do not make controllers access persistence directly.
+- **DTOs:** Keep HTTP request and response representations separate from JPA persistence entities where appropriate; do not expose entities as the public API contract.
+- **External services:** Isolate Resend integration behind a focused interface when that separation brings meaningful testing or maintainability benefits. Interfaces and adapters are **not mandatory for every class**.
+
+**Design principles:**
+- Prefer constructor-based Dependency Injection and Spring's managed components.
+- Keep responsibilities cohesive, follow SOLID where useful, and avoid needless abstraction.
+- Unit-test business logic with replaceable dependencies; test persistence and HTTP boundaries with appropriate integration tests.
+- This is **not** a decision to implement a full Hexagonal / Ports-and-Adapters architecture. Individual interface-based boundaries may still be adopted where warranted.
+
+**Rationale:** Layered Architecture offers a straightforward, recognizable Spring Boot structure that supports understandable AI-assisted implementation and review, while allowing pragmatic separation of concerns and testability.
+
+**Explicitly deferred:** Package organization (package-by-feature vs package-by-layer), persistence mechanism (such as Spring Data JPA vs JDBC), dependency/framework versions, exact DTO shapes, error-handling conventions and transaction boundaries.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
-- Java backend application layering and dependency choices.
+- Java package organization, data-access technology, dependency versions, and exception/transaction conventions.
 - Database physical schema, constraints, and migration strategy.
 - REST API endpoints, response envelopes, and error contracts.
 - Availability, monitoring, and deployment configuration.
