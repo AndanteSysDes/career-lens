@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.15.0
+version: 0.16.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -537,9 +537,28 @@ GET /api/v1/projects/career-lens?lang=en
 
 **Explicitly deferred:** Exact fallback metadata in responses, diagnostics/alerting implementation, translation-completeness validation workflow, and the error contract when both requested and English translations are unavailable.
 
+### AD-016 — Time-based revalidation of cached public content (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use **time-based revalidation** for public, read-only portfolio content fetched by Next.js from the Spring Boot API. Configure Next.js with supported ISR and/or equivalent data-cache revalidation mechanisms so cached content can be refreshed automatically after an interval rather than requiring a manually triggered invalidation workflow for each content change.
+
+**Guidelines:**
+- Apply a bounded revalidation interval to public Profile, Skills, published Projects list, and Project Detail content according to their rendering/caching needs.
+- Revalidation is not a guaranteed wall-clock push at precisely the interval: content may remain cached until the next eligible request/refresh, depending on the selected Next.js caching mechanism and deployment.
+- Keep cached content and cache keys separate by requested language (`en` vs `ja`) and by resource/slug. Preserve AD-013 and AD-012.
+- Continue to exclude unpublished projects from all public API responses and browser-delivered project lists (AD-002).
+- Do not cache contact-form submissions or other write operations (AD-003).
+- Prefer resilient public-page behavior with previously valid cached content when supported by the selected rendering approach, but do not assume there is always a valid cache.
+- Keep the implementation simple for a portfolio with relatively infrequent content changes. A manually triggered content invalidation mechanism is **not part of the Phase 1 default design**.
+
+**Rationale:** Automatic time-based revalidation keeps operational complexity low, reduces unnecessary calls to the Azure-hosted Java API and Supabase database, and provides sufficiently fresh content for a personal portfolio without building a custom invalidation pipeline.
+
+**Explicitly deferred:** Exact revalidation interval (an hour was illustrative, not approved), page-vs-fetch caching mechanics, per-resource cache policy, revalidation error handling, cache freshness tests, and future on-demand invalidation if requirements change.
+
 ## 4. Open Basic-design Topics
 
-- Rendering and caching details for dynamic route pages.
+- Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
