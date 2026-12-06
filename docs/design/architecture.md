@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.5.0
+version: 0.6.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -225,11 +225,42 @@ PostgreSQL (Supabase)
 
 **Explicitly deferred:** Package organization (package-by-feature vs package-by-layer), persistence mechanism (such as Spring Data JPA vs JDBC), dependency/framework versions, exact DTO shapes, error-handling conventions and transaction boundaries.
 
+### AD-006 — Spring Data JPA with Hibernate for persistence (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use **Spring Data JPA** for persistence in the Java/Spring Boot backend, with **Hibernate** as the JPA provider and the **PostgreSQL JDBC driver** connecting to the Supabase PostgreSQL database.
+
+**Persistence flow:**
+
+```text
+Controller → Service → Spring Data JPA Repository
+                              ↓
+                     JPA / Hibernate (ORM)
+                              ↓
+                       PostgreSQL JDBC
+                              ↓
+                     Supabase PostgreSQL
+```
+
+**Design guidelines:**
+- Map relational tables to persistence entities with Jakarta Persistence (JPA) annotations.
+- Use Spring Data repository interfaces for standard CRUD and straightforward queries.
+- For queries requiring more control, use JPQL, tailored projections, or native SQL where justified; the ORM does not eliminate the need to understand SQL.
+- Keep HTTP request/response DTOs separate from persistence entities rather than exposing JPA entities directly.
+- Define relationships and fetch strategies deliberately; examine query counts, lazy loading, and N+1 query behavior when reading projects and translations.
+- Do not let controllers directly invoke repositories; application operations go through the Service layer.
+- Use constructor-based dependency injection and write focused repository integration tests where appropriate.
+
+**Rationale:** Spring Data JPA is a maintainable fit for CareerLens's relational model (including Project, ProjectTranslation, Skill, and other associated tables), reduces routine CRUD boilerplate, and offers hands-on ORM experience relevant to Java backend development.
+
+**Explicitly deferred:** Exact entity mappings, identifiers and constraints, query optimization, transaction boundaries, schema migration strategy, Hibernate DDL configuration, dependency versions, and connection pooling configuration.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
-- Java package organization, data-access technology, dependency versions, and exception/transaction conventions.
+- Java package organization, dependency versions, and exception/transaction conventions.
 - Database physical schema, constraints, and migration strategy.
 - REST API endpoints, response envelopes, and error contracts.
 - Availability, monitoring, and deployment configuration.
