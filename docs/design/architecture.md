@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.12.0
+version: 0.13.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -462,13 +462,39 @@ GET /api/v1/projects?lang=en
 
 **Explicitly deferred:** Final Project Detail API path, slug validation/normalization, slug changes and redirects, physical key types, and full not-found response contracts.
 
+### AD-013 — Explicit language query parameter for localized REST API reads (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Next.js specifies the requested content language explicitly using an HTTP **query parameter named `lang`**, with values `en` or `ja`, when requesting localized public content from the Spring Boot API. Do not rely on `Accept-Language` negotiation for these requests.
+
+**Examples (illustrative endpoints, not final API routes):**
+
+```http
+GET /api/v1/projects?lang=en
+GET /api/v1/projects?lang=ja
+GET /api/v1/projects/career-lens?lang=ja
+```
+
+**Guidelines:**
+- Derive `lang` on the Next.js server from the locale-specific site route: `/en/...` maps to `lang=en`; `/ja/...` maps to `lang=ja`.
+- Treat `en` and `ja` as the supported localized-content API language identifiers for Phase 1.
+- Spring Boot resolves the requested translation via the language-specific database tables, consistent with AD-011, and returns only the selected locale's content.
+- Distinguish languages in cache keys so an English response cannot be served for a Japanese page or vice versa.
+- `Accept-Language` is not the selected public content language contract; it must not override an explicit `lang` parameter.
+- Preserve the existing site default language of English and root redirect to `/en`; this does not implicitly define API behavior for a missing `lang` parameter.
+
+**Rationale:** An explicit, inspectable language parameter aligns the API with Next.js's locale routing, simplifies testing and cache separation, and avoids implicit HTTP language negotiation where the site already determines the desired language.
+
+**Explicitly deferred:** The response to missing or unsupported `lang` values, absent translation records, final endpoint paths and other input validation details.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, and exception/transaction conventions.
 - Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
-- REST API endpoints, language parameter/fallback behavior, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- REST API endpoints, missing/invalid language parameter and translation fallback behavior, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
