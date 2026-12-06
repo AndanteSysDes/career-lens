@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.6.0
+version: 0.7.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-06
@@ -256,12 +256,45 @@ Controller → Service → Spring Data JPA Repository
 
 **Explicitly deferred:** Exact entity mappings, identifiers and constraints, query optimization, transaction boundaries, schema migration strategy, Hibernate DDL configuration, dependency versions, and connection pooling configuration.
 
+### AD-007 — Flyway-managed SQL migrations and Hibernate schema validation (Approved)
+
+**Decision date:** 2026-12-06
+
+**Decision:** Use **Flyway** as the sole tool responsible for applying tracked database schema migrations. Configure Hibernate schema management with `spring.jpa.hibernate.ddl-auto=validate` to check the mappings against the existing database schema, rather than automatically changing it.
+
+**Division of responsibility:**
+- **Flyway:** Apply ordered, versioned SQL migrations to PostgreSQL and track their application history.
+- **Hibernate (JPA):** Map Java entities to database tables and validate relevant mappings at startup. Hibernate is not allowed to perform schema creation or updates in the deployed application.
+- **Git:** Store SQL migration files alongside backend source for code review and reproducibility.
+
+**Expected migration directory:**
+
+```text
+backend/
+└── src/main/resources/
+    └── db/migration/
+        ├── V1__create_project_tables.sql
+        └── V2__create_skill_tables.sql
+```
+
+The example filenames illustrate the convention; the actual migrations and table sequencing will be defined during database design.
+
+**Rationale:** Reviewed SQL migrations make database changes auditable, help preserve existing data, and give the project owner a clear opportunity to understand and inspect AI-generated schema changes. The responsibilities of database evolution and ORM mapping remain separate.
+
+**Constraints:**
+- Do not use `ddl-auto=update`, `create`, or `create-drop` against persistent or production databases.
+- Treat migration files already applied to shared environments as immutable; introduce new versioned migrations for later changes.
+- Review migration impact and verify schema compatibility in testing before production application.
+- Keep production database credentials and migration privileges protected.
+
+**Explicitly deferred:** Exact DDL, initial schema version files, local/test/prod migration execution timing, deployment migration orchestration, repair/recovery procedures, and PostgreSQL connection configuration.
+
 ## 4. Open Basic-design Topics
 
 - Rendering and caching details for dynamic route pages.
 - Contact-form endpoint implementation details, trusted-proxy handling, and rate-limit configuration.
 - Java package organization, dependency versions, and exception/transaction conventions.
-- Database physical schema, constraints, and migration strategy.
+- Database physical schema and constraints; Flyway execution orchestration and migration safety procedures.
 - REST API endpoints, response envelopes, and error contracts.
 - Availability, monitoring, and deployment configuration.
 
