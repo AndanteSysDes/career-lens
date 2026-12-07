@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.30.0
+version: 0.31.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -927,17 +927,46 @@ Visitor -> Next.js on Vercel
 - A zero-replica backend may incur **cold-start latency** on the first new API request. This is accepted initially, including possible contact-form delays, and must be tested with reasonable timeouts and user feedback.
 - Reuse the approved server-side caching and time-based revalidation for public Next.js pages (AD-001, AD-016). When valid cached output is present, visitors may receive content without waking the Java backend.
 - **Do not guarantee instantaneous page loads or 100% cached-page availability.** Cache misses, uncached localized/project-detail routes, revalidation behavior, deployment changes, and upstream failures can still require the Java API. Caching cannot eliminate contact-form write requests.
-- Evaluate pre-rendering/build-time population of important localized public routes and other cache-miss behavior separately; that implementation is not decided by this scaling policy.
+- Pre-render major localized public routes at build time as approved in AD-031; evaluate cache misses and newly added routes as part of implementation.
 - Confirm actual scale-to-zero behavior and costs for the selected Azure Container Apps plan/configuration. Zero active replicas does not necessarily mean zero overall resource, networking, registry, logging, or database costs.
 - If measured user experience suffers from cold starts, revisit the minimum replica count through a separately approved architecture decision.
 
 **Rationale:** Traffic is expected to be low or intermittent for a personal portfolio. Using Vercel caching where possible while permitting Azure Container Apps to scale down reduces idle compute usage and prioritizes the student's constrained cloud budget.
 
-**Explicitly deferred:** Exact HTTP scale triggers, idle/cooldown settings, max replica count, cold-start measurements, health checks, HTTP timeout and retry behavior, cost monitoring, and pre-rendering strategy.
+**Explicitly deferred:** Exact HTTP scale triggers, idle/cooldown settings, max replica count, cold-start measurements, health checks, HTTP timeout and retry behavior, cost monitoring, and detailed pre-rendering configuration (see AD-031).
+
+### AD-031 — Build-time pre-rendering of main localized pages with ISR (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** **Pre-render the primary public CareerLens pages at Next.js build time**, including the known **published Project Detail** routes for both English and Japanese, and use the previously approved **time-based ISR / compatible revalidation** approach (AD-016) to update their cached content after deployment. Do not rely solely on first-visitor server-side generation for initially known public routes.
+
+**Expected flow:**
+
+```text
+Vercel / Next.js build
+  └── fetch public content from Spring Boot API
+        └── generate main /en and /ja pages and known published project detail pages
+              └── deploy generated output to Vercel
+                    └── serve cached pages; revalidate over time (AD-016)
+```
+
+**Guidelines:**
+- Pre-render applicable public routes in `/en/...` and `/ja/...` for Home, About/Profile, Skills, Experience/Projects, and Project Detail pages with **known published project slugs**. Static Contact page UI may be pre-rendered; **Contact form submission** remains a dynamic, uncached Server Action (AD-017).
+- Retrieve page data **server-side** through Spring Boot public APIs (AD-001), using the explicit locale query parameter (AD-013). Generate static parameters for known published slugs through an appropriate supported Next.js App Router mechanism.
+- Apply revalidation to public content; ensure cache keys and generated routes distinguish both locale and project slug. Do not pre-render or publicly reveal unpublished projects.
+- Account for **build-time availability** of the Azure-hosted API: Azure Container Apps may initially be at zero replicas (AD-030), so build requests must tolerate the configured cold start and API startup.
+- A successfully built cache makes common pages less dependent on backend availability for routine requests, but **does not guarantee instantaneous rendering or availability** for unknown slugs, cache misses, invalidations, new deployments, or outages.
+- A strategy for newly published slugs that were not present at the previous build (on-demand generation versus deployment) must be decided during detailed implementation; this decision covers pre-generation of **known** slugs only.
+- Follow normal deployment safeguards so unexpectedly missing/invalid required build data does not silently result in publishing incomplete primary pages; define concrete failure handling in implementation.
+
+**Rationale:** For a small, mostly static portfolio, build-time generation helps visitors receive fast page responses while the cost-prioritized Spring Boot container may be scaled to zero. ISR maintains freshness without requiring every visitor to wait for the Java API.
+
+**Explicitly deferred:** Exact App Router rendering configuration, `generateStaticParams` details, behavior for new slugs, pre-rendering API timeouts, cache miss/stale fallback mechanics, revalidation intervals, deployment build error handling, and route-specific caching tests.
 
 ## 4. Open Basic-design Topics
 
-- Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
+- Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
