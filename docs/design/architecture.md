@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.35.0
+version: 0.36.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -1075,13 +1075,42 @@ GET /api/v1/projects/{slug}?lang=en    -> ProjectDetailResponse JSON object
 
 **Explicitly deferred:** Final JSON schema, collection pagination decision, concrete response DTO class names, metadata for locale fallback, field nullability and project image/link representation.
 
+### AD-036 — Run Flyway automatically at Spring Boot startup (Approved; revisitable)
+
+**Decision date:** 2026-12-07
+
+**Decision:** For the initial Phase 1 implementation, **run Flyway's database schema migrations automatically during Spring Boot application startup**, rather than running them in a separate pre-deployment GitHub Actions step. This is a pragmatic, simplicity-first choice; migrating to a dedicated CI/CD migration job later is explicitly allowed with a separately reviewed design update.
+
+**Startup flow:**
+
+```text
+Spring Boot application startup
+  -> Flyway checks schema history and applies pending versioned SQL migrations
+  -> Hibernate/JPA validates mappings against the migrated schema (ddl-auto=validate)
+  -> Application becomes available for HTTP requests
+```
+
+**Guidelines:**
+- Keep all schema changes in version-controlled Flyway SQL migrations under the previously approved `backend/src/main/resources/db/migration/` path (AD-007). Never depend on Hibernate `ddl-auto=update` for production schema changes.
+- For Phase 1, configure Spring Boot to integrate Flyway into application startup with the compatible Spring Boot 4.2.x / Flyway dependencies. Verify the actual runtime startup order in integration tests.
+- The database identity used for automatic migration must have the needed DDL privileges. Treat these elevated privileges as a known security/operations tradeoff and scope them to what is needed; do not embed credentials in source or Docker images.
+- Make migrations forward-compatible with the previous deployed code when deployment overlap or rollback is possible. Test migrations against PostgreSQL via the approved Testcontainers integration-test approach (AD-022), and back up real data before potentially destructive operations.
+- Account for Azure Container Apps **Scale to Zero** (AD-030): migrations may be checked when a container cold-starts, which can add startup latency; regular cold starts must not cause repeated application of already executed versioned migrations.
+- Do not use app restarts as a general-purpose data seeding mechanism. Keep controlled, idempotent seed operations separate in accordance with AD-021.
+- If switching to pre-deployment CI/CD migrations, first configure a secure CI/CD DB connection and migration credentials, then disable application-managed Flyway for that deployment environment (for example `spring.flyway.enabled=false`) and verify Hibernate still validates the migrated schema. Confirm no release depends on both jobs competing to apply migrations.
+- Record any later switch as a new approved design decision; changing the migration *runner* does not require changing the applied SQL migration history, but existing applied migrations and schema changes must not be rewritten casually.
+
+**Rationale:** Automatic startup migrations minimize CI/CD orchestration and developer setup for a small Phase 1 portfolio while preserving a straightforward path to separate migration credentials and lifecycle as deployment complexity grows.
+
+**Explicitly deferred:** Production migration privileges/configuration, environment separation, rollback and backup procedures, scale-out concurrency behavior, database connection pooling, exact Flyway version and provider modules, and migration-step CI integration if/when switching strategies.
+
 ## 4. Open Basic-design Topics
 
 - Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
-- Remaining database physical schema (including image/link translation mappings, junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
+- Remaining database physical schema (including image/link translation mappings, junction keys, date/precision and classification constraints, and indexes); startup Flyway configuration, seed script details, and migration safety procedures.
 - Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete summary/detail DTO field schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
