@@ -1,9 +1,9 @@
 ---
 document: CareerLens Portfolio — Phase 1 Requirements Specification
-version: 1.1.0
+version: 1.0.0
 status: approved
 approved_scope: Phase 1
-last_updated: 2026-12-07
+last_updated: 2026-11-24
 language: en
 frontend_hosting: Vercel
 backend_hosting: Azure Container Apps
@@ -12,9 +12,9 @@ database: Supabase PostgreSQL Free
 
 # CareerLens Portfolio — Requirements Specification
 
-**Version:** 1.1.0  
+**Version:** 1.0.0  
 **Status:** Approved for Phase 1 basic design  
-**Last updated:** December 7, 2026  
+**Last updated:** November 24, 2026  
 **Primary language of this document:** English  
 **Project:** CareerLens Portfolio
 
@@ -59,17 +59,17 @@ Phase 1 is **not** intended as a marketing or sales website for acquiring new fr
 
 ### 2.1 Existing Application
 
-The existing `Portfolio-Next.js` site is a **source of existing public content only**. Its codebase, components, routes, CSS, dependencies, animations, and visual design are **not** to be migrated into CareerLens.
+The existing `Portfolio-Next.js` site is the content and visual-design starting point.
 
 ### 2.2 Migration Approach
 
-Extract and reuse relevant existing **content** (such as profile text, skills, project descriptions, links, and suitable images) after review and adaptation to the approved CareerLens data model and English/Japanese translation requirements. Build the new Next.js frontend **independently from scratch** in `career-lens/frontend/`. This is not a one-to-one content migration and does not authorize wholesale copying of existing application source or visual components.
+Reuse relevant public information from the existing site while improving the information architecture so that employers can find and assess experience efficiently. This is **not** a requirement for a one-to-one migration.
 
 ### 2.3 Visual and Interaction Principles
 
-- Design a **new** visual style and interaction system suited to recruiters; do not inherit the existing application's styling or UI implementation.
-- Use animations and interactions only when they improve usability; do not migrate existing ones automatically.
-- Implement responsive layouts in the new frontend.
+- Retain and improve the existing visual style.
+- Reuse suitable animations and interactive elements.
+- Preserve and improve responsive layouts.
 - Avoid excessive animation and decoration.
 - Prioritize readability, navigation, and information discoverability.
 
@@ -732,7 +732,7 @@ The following records preserve the identifiers used during requirements discussi
 | D-003 | Contributions, Resume, and AI chatbot excluded from Phase 1 | Approved |
 | D-004 | Supported languages: English and Japanese | Approved |
 | D-005 | Default language: English | Approved |
-| D-006 | Reuse content only from `Portfolio-Next.js`; build CareerLens frontend and visual design anew (amended 2026-12-07) | Approved |
+| D-006 | Improve the existing `Portfolio-Next.js` design | Approved |
 | D-007 | Retain suitable animation, interaction, and responsive behavior | Approved |
 | D-008 | Parent categories: Professional and Personal Project | Approved |
 | D-009 | Previous independent, multi-select experience types | **Superseded by D-028** |
@@ -817,7 +817,7 @@ The project will use an AI coding agent while retaining human understanding, des
 1. **Basic design:** confirm architecture, API contracts, database ER model, and technology versions.
 2. **Minimal Java API:** implement and test a small Spring Boot REST endpoint with hard-coded data.
 3. **Database integration:** set up Supabase PostgreSQL, migrations, and data access through Spring Boot.
-4. **Frontend integration:** create a new Next.js frontend and visual design; migrate only reviewed content from `Portfolio-Next.js`, connect the frontend to the API, and deploy on Vercel.
+4. **Frontend integration:** reuse/improve `Portfolio-Next.js` and connect it to the API; deploy on Vercel.
 5. **Azure deployment:** containerize Spring Boot and deploy on Azure Container Apps; configure secrets and networking.
 6. **Complete Phase 1:** implement all pages, localization, classification/filtering, contact flow, caching, security basics, and tests.
 7. **Phase 2 later:** only after Phase 1 verification, consider Supabase Auth, administration, Supabase Storage, and AI features.
@@ -832,5 +832,3 @@ The project will use an AI coding agent while retaining human understanding, des
 ---
 
 **Approval record:** The project owner approved finalization of the Phase 1 requirements on November 24, 2026. This English edition consolidates the previously agreed decisions (D-001 through D-043), removes superseded draft questions, and reserves implementation-specific detail for basic design.
-
-**Amendment (2026-12-07, v1.1.0):** The project owner clarified that only **content**, not code or visual design, should be migrated from `Portfolio-Next.js`. Sections 2.1–2.3, D-006 and roadmap step 4 were updated accordingly. Other functional requirements remain unchanged. See architecture decision AD-032.
