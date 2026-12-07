@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.27.0
+version: 0.28.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -840,14 +840,35 @@ These routes remain illustrative; the final endpoint paths are decided separatel
 
 **Rationale:** Maven provides predictable, conventional Spring Boot builds with minimal configuration overhead. The Maven Wrapper makes the build reproducible for contributors, CI, and AI-assisted development.
 
-**Explicitly deferred:** Exact Maven/Wrapper version, Spring Boot release, Maven plugin and dependency versions, Java 25 JDK distribution, GitHub Actions pipeline details, and final deployment packaging.
+**Explicitly deferred:** Exact Maven/Wrapper version, Maven plugin and dependency versions, Java 25 JDK distribution, GitHub Actions pipeline details, and final deployment packaging. The Spring Boot minor release line is decided in AD-028.
+
+### AD-028 — Spring Boot 4.2.x for the backend (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Use the **Spring Boot 4.2.x stable release line** for the Phase 1 Java REST API, alongside the previously approved **Java 25 LTS** (AD-026) and **Maven** (AD-027). Do not select the older Spring Boot 4.1.x line as the initial framework baseline.
+
+**Verified basis at decision time:**
+- Spring officially announced Spring Boot **4.2.0** as a stable release on **2026-11-19**: https://spring.io/blog/2026/11/19/spring-boot-4-2-0-available-now/
+- Official Spring Boot 4.2 system requirements state that it requires Java 17 or newer and is compatible through Java 27, so **Java 25 is within the supported range**: https://docs.spring.io/spring-boot/system-requirements.html
+
+**Guidelines:**
+- Select and pin the latest suitable **stable 4.2.x patch release** at implementation time, after checking release notes, supported dependencies, and security updates.
+- Use Spring Boot dependency management and official starter modules appropriate to the modular Spring Boot 4 framework; do not copy old Spring Boot 2/3 dependency names or configurations without verifying compatibility.
+- Verify Spring Data JPA/Hibernate, Flyway, PostgreSQL JDBC, Jakarta validation, testing libraries/Testcontainers, and Maven plugins against the chosen Spring Boot patch before committing the build configuration.
+- Do not use milestone, release-candidate, or snapshot Spring Boot versions for the deployed Phase 1 backend.
+- Build and run tests under Java 25 via the Maven Wrapper; preserve the approved Layered Architecture and Package by Feature design.
+
+**Rationale:** For a new portfolio project, the current stable Spring Boot feature line provides a modern, supported baseline and a direct opportunity to learn the newer Spring ecosystem without a planned immediate upgrade from an older line.
+
+**Explicitly deferred:** Exact Spring Boot 4.2.x patch version, individual starter and library dependencies, Maven plugin versions, upgrade/pinning process, and platform-specific packaging.
 
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
-- Detailed Java naming conventions, JDK distribution, Spring Boot/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
+- Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
