@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.31.0
+version: 0.32.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -177,7 +177,7 @@ career-lens/
 - `docs/` contains approved requirements and design documentation in English, with cross-references as appropriate.
 - Use GitHub Actions for backend CI/CD and Vercel Git integration for frontend deployments, as already approved in the requirements.
 - A single repository does **not** imply a single deployment artifact or a shared runtime.
-- The existing `Portfolio-Next.js` project is a source for frontend reuse. Its concrete migration/import steps will be planned and reviewed separately; this decision does not authorize moving or overwriting code now.
+- The existing `Portfolio-Next.js` project is a source for frontend and content reuse, preserving and improving its existing visual design in accordance with the approved Phase 1 requirements. Selective component reuse is approved in AD-032; this decision does not authorize moving or overwriting code now.
 
 **Rationale:** Centralized review of the documentation and two applications makes cross-cutting changes easier to track and supports incremental AI-assisted development, while retaining independent build and deployment boundaries.
 
@@ -963,6 +963,26 @@ Vercel / Next.js build
 **Rationale:** For a small, mostly static portfolio, build-time generation helps visitors receive fast page responses while the cost-prioritized Spring Boot container may be scaled to zero. ISR maintains freshness without requiring every visitor to wait for the Java API.
 
 **Explicitly deferred:** Exact App Router rendering configuration, `generateStaticParams` details, behavior for new slugs, pre-rendering API timeouts, cache miss/stale fallback mechanics, revalidation intervals, deployment build error handling, and route-specific caching tests.
+
+### AD-032 — Selectively reuse existing frontend components and preserve visual identity (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Implement the CareerLens frontend in the approved `career-lens/frontend/` directory, **selectively migrating and adapting reusable components** from the existing `Portfolio-Next.js` project, rather than importing the old codebase wholesale or rebuilding all UI components needlessly. Preserve and improve the original portfolio's **visual style, suitable animations, interactions, and responsive behavior** as required by the approved Phase 1 requirements (v1.0.0, Section 2). Reuse appropriate existing public content as well.
+
+**Guidelines:**
+- Inspect the existing frontend before selecting components; reuse components, styles, assets, and interaction patterns when they remain suitable for the new CareerLens goals and requirements.
+- Adapt selected components to the approved Next.js/TypeScript architecture, App Router, locale-specific routes, server data fetching, ISR, Server Actions, accessibility, and responsive behavior. Refactor where required rather than preserving incompatible or obsolete implementation details.
+- Build new components where the new functionality genuinely requires them; do not copy unused dependencies, stale configuration, or the full original application without review.
+- Preserve the recognizable visual identity while improving readability, employer-oriented information architecture, and navigation, and avoiding unnecessary visual decoration.
+- Migrate and revise relevant public profile, skills, projects, links, screenshots, and other content for the approved database-backed English/Japanese content model. Store suitable static images in the new Next.js `public/` directory.
+- Keep this decision scoped to the migration approach; **no source files or content have been migrated yet** and exact component selection is not approved by implication.
+
+**Rationale:** Selective reuse minimizes unnecessary reimplementation and preserves the existing design as required, while making room for the new architecture and features without inheriting obsolete or irrelevant code.
+
+**Requirements consistency:** This decision **implements the existing approved requirements**, especially the original Section 2 visual design and migration principles. It does **not** amend the Phase 1 requirements document or supersede any requirement.
+
+**Explicitly deferred:** Inventory of reusable components and design assets; detailed adaptation plans, package compatibility checks, and exact file migration steps during incremental implementation.
 
 ## 4. Open Basic-design Topics
 
