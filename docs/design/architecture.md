@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.31.0
+version: 0.32.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -177,7 +177,7 @@ career-lens/
 - `docs/` contains approved requirements and design documentation in English, with cross-references as appropriate.
 - Use GitHub Actions for backend CI/CD and Vercel Git integration for frontend deployments, as already approved in the requirements.
 - A single repository does **not** imply a single deployment artifact or a shared runtime.
-- The existing `Portfolio-Next.js` project is a source for frontend reuse. Its concrete migration/import steps will be planned and reviewed separately; this decision does not authorize moving or overwriting code now.
+- The existing `Portfolio-Next.js` project is a source for **content only**; its code, components, routes, styles and visual design will **not** be migrated. This scope was clarified in AD-032 and the amended Phase 1 requirements (v1.1.0). No file movement or overwrite is authorized by this design decision.
 
 **Rationale:** Centralized review of the documentation and two applications makes cross-cutting changes easier to track and supports incremental AI-assisted development, while retaining independent build and deployment boundaries.
 
@@ -963,6 +963,31 @@ Vercel / Next.js build
 **Rationale:** For a small, mostly static portfolio, build-time generation helps visitors receive fast page responses while the cost-prioritized Spring Boot container may be scaled to zero. ISR maintains freshness without requiring every visitor to wait for the Java API.
 
 **Explicitly deferred:** Exact App Router rendering configuration, `generateStaticParams` details, behavior for new slugs, pre-rendering API timeouts, cache miss/stale fallback mechanics, revalidation intervals, deployment build error handling, and route-specific caching tests.
+
+### AD-032 — Reuse only existing portfolio content; rebuild the frontend (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Use the existing `Portfolio-Next.js` project as a **content source only**. Build a **new Next.js/TypeScript frontend and visual design** inside the approved `career-lens/frontend/` monorepo directory rather than importing or copying the old application's code, components, layout, routing, styling or animations.
+
+**Content eligible for reuse (subject to review):**
+- Existing public profile/biographical text, skills and project/experience information.
+- Relevant project descriptions, links and metadata that fit the approved Phase 1 schema.
+- Suitable existing screenshots or other public images, to be stored as reviewed static assets in the new Next.js `public/` directory in accordance with the approved requirements.
+
+**Boundaries:**
+- Do **not** transfer the old site's source code, React components, CSS, Next.js configuration, dependency manifest, routing structure, design language, animation code or other technical implementation wholesale.
+- Write the new frontend using the agreed App Router, Server Actions, localized routes, pre-rendering/ISR and other approved design decisions.
+- Adapt extracted copy and data to the agreed database entities; use seed scripts for persisted content (AD-021), with all required English/Japanese translations completed or written as necessary.
+- Do not assume existing content is accurate, complete, legally reusable, or ready to publish without review; the old site is a candidate source, not a binding data contract.
+- The new UI must meet CareerLens's own information architecture, accessibility and responsive-display goals. No requirement remains to preserve the old visual style.
+- This is a planning choice only: **no code or content migration has been performed** by approving it.
+
+**Rationale:** Existing written material and images may save editorial work, but building the frontend afresh avoids legacy implementation dependencies and keeps the new codebase aligned with the approved technology and architecture choices.
+
+**Requirements alignment:** The project owner's updated migration preference explicitly supersedes earlier wording that implied visual-design reuse. The Phase 1 requirements document was amended to v1.1.0 (Sections 2.1–2.3, D-006 and roadmap step 4); all other approved Phase 1 requirements remain unchanged.
+
+**Explicitly deferred:** Inventorying the source portfolio, selecting specific assets/content, editorial rewrites, translation completion, and the practical content transfer/seed process during incremental implementation.
 
 ## 4. Open Basic-design Topics
 
