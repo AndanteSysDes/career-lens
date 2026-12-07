@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.33.0
+version: 0.34.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -1014,13 +1014,48 @@ These illustrate the agreed URI version prefix and existing resource-based API d
 
 **Explicitly deferred:** Final resource endpoint contracts/DTOs, detailed validation mappings, optional API documentation tooling, and any actual future version migration policy.
 
+### AD-034 — Dedicated translation tables for project images and links (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Store localized **ProjectImage** accessibility/description text and **ProjectLink** display labels in their own dedicated translation tables, consistent with the previously approved translation-table pattern for Profile and Project content. Do **not** add separate `_en` and `_ja` text columns to the base image or link table.
+
+**Conceptual physical-table layout:**
+
+```text
+ProjectImage
+  id / project_id / image_path / display_order
+    └── ProjectImageTranslation
+          image_id + language (composite primary key)
+          alt_text
+          caption
+
+ProjectLink
+  id / project_id / url / link_type / display_order
+    └── ProjectLinkTranslation
+          link_id + language (composite primary key)
+          label
+```
+
+**Guidelines:**
+- Keep `image_path`, `url`, `link_type`, `display_order`, and relationships language-independent in their parent entities; put `alt_text`, `caption` and link `label` into their corresponding translation entities.
+- Use supported Phase 1 language codes `en` and `ja` with a **(parent ID, language)** composite primary key and appropriate foreign keys, following AD-020. The final SQL table and Java field names are subject to implementation.
+- Return only text for the requested language from the public API (AD-011/AD-013). A missing Japanese translation may follow the approved **English fallback with gap detection** (AD-015); missing English source text must not be hidden.
+- For Phase 1, complete the required English and Japanese content in seed data and verify translation coverage; composite keys enforce uniqueness but not existence of both languages.
+- Ensure accessible image alt text is present and semantically appropriate for meaningful images. Decorative images may use an intentionally empty alt string when suitable; caption is optional where the design permits. Exact nullability and accessibility semantics will be detailed when implementing the schema and UI.
+- This physical-model refinement is consistent with the requirements' conceptual fields `ProjectImage.alt_text`, `ProjectImage.caption`, and `ProjectLink.label`: they remain part of the public domain model but are physically stored in localized child rows. **Do not modify the approved Phase 1 requirements** to record this design choice.
+
+**Rationale:** Dedicated translation entities maintain one consistent schema design for localized content and avoid hardcoded language-specific column sets across different public-facing data types.
+
+**Explicitly deferred:** Exact DDL, null/empty caption rules, JPA mappings, seed data, localized link-label conventions, and final DTO contracts.
+
 ## 4. Open Basic-design Topics
 
 - Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
-- Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
+- Remaining database physical schema (including image/link translation mappings, junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
