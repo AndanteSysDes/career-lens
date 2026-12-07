@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.36.0
+version: 0.37.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -1104,6 +1104,39 @@ Spring Boot application startup
 
 **Explicitly deferred:** Production migration privileges/configuration, environment separation, rollback and backup procedures, scale-out concurrency behavior, database connection pooling, exact Flyway version and provider modules, and migration-step CI integration if/when switching strategies.
 
+### AD-037 — Return the complete published project list without pagination (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** For Phase 1, return **all published projects in a single list response** from the localized REST collection endpoint `GET /api/v1/projects?lang=en|ja`. Do **not** implement page-number, page-size, cursor-based pagination, or incremental page-loading as part of the initial public Projects API.
+
+**Example request and response shape:**
+
+```http
+GET /api/v1/projects?lang=en
+```
+
+```json
+[
+  { "slug": "career-lens", "title": "CareerLens", "summary": "..." },
+  { "slug": "other-project", "title": "Other project", "summary": "..." }
+]
+```
+
+The example is illustrative, not the final DTO field schema.
+
+**Guidelines:**
+- Fetch all published project summaries in one server-to-server request from Next.js to Spring Boot; use lightweight `ProjectSummaryResponse` objects, **not** Project Detail/long-form Markdown (AD-035).
+- Return a **plain JSON array**, consistent with unwrapped API responses (AD-009). An empty published collection yields `200 OK` with `[]`.
+- Exclude unpublished projects; apply the approved category-first and chronological ordering at the backend data-source layer, and include stable tie-breaking behavior when the final query is implemented.
+- Preserve the approved **browser-side** parent-category/subcategory filtering over the already-fetched complete list (AD-002). Filter changes must not require additional API calls.
+- Continue strict `lang=en|ja` input validation (AD-025), requested-locale DTOs (AD-011), and translation fallback behavior (AD-015).
+- No pagination UI, pagination parameters, `totalPages`, cursors, or artificial result limits are needed for Phase 1. Revisit only if project volume/performance justifies it; such a change must account for the already-approved browser-side filtering semantics.
+
+**Rationale:** An individual portfolio is expected to contain a manageable number of entries. One lightweight response minimizes unnecessary API machinery and fits the existing client-side filtering requirement.
+
+**Explicitly deferred:** Final summary DTO fields, exact ordering tie-breakers, maximum practical list size/response-size monitoring, and any future pagination design.
+
 ## 4. Open Basic-design Topics
 
 - Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
@@ -1111,7 +1144,7 @@ Spring Boot application startup
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including image/link translation mappings, junction keys, date/precision and classification constraints, and indexes); startup Flyway configuration, seed script details, and migration safety procedures.
-- Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete summary/detail DTO field schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete summary/detail DTO field schemas, stable collection ordering, and detailed Problem Details mappings (project list pagination excluded by AD-037).
 - Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
 ## 5. Change Policy
