@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.29.0
+version: 0.30.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -901,6 +901,40 @@ Azure Container Apps
 
 **Explicitly deferred:** Dockerfile stages, exact base-image vendor/tag/digest, container registry choice, image tagging/signing, exposed port, runtime user, resource limits, startup/liveness/readiness checks, CI/CD commands, and Azure deployment configuration.
 
+### AD-030 — Azure Container Apps scale to zero for the backend (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Configure the Spring Boot backend's Azure Container Apps workload to **scale down to zero replicas** when there is no qualifying demand, using `minReplicas = 0`, rather than retaining one continuously running replica by default. This is the Phase 1 **cost-prioritized** operating policy within the approved Azure for Students deployment.
+
+**Operating model:**
+
+```text
+Visitor -> Next.js on Vercel
+              |
+              | cached public content when available (AD-016)
+              v
+       No backend call required
+              |
+              | on cache miss / eligible revalidation / contact submission
+              v
+       Azure Container Apps -> Spring Boot API
+           (replicas may be 0 until scaling activates)
+```
+
+**Guidelines and limitations:**
+- Use Azure Container Apps HTTP-based demand scaling or another verified suitable scale trigger, with `minReplicas = 0`; select `maxReplicas` and specific scaling rules during deployment setup.
+- A zero-replica backend may incur **cold-start latency** on the first new API request. This is accepted initially, including possible contact-form delays, and must be tested with reasonable timeouts and user feedback.
+- Reuse the approved server-side caching and time-based revalidation for public Next.js pages (AD-001, AD-016). When valid cached output is present, visitors may receive content without waking the Java backend.
+- **Do not guarantee instantaneous page loads or 100% cached-page availability.** Cache misses, uncached localized/project-detail routes, revalidation behavior, deployment changes, and upstream failures can still require the Java API. Caching cannot eliminate contact-form write requests.
+- Evaluate pre-rendering/build-time population of important localized public routes and other cache-miss behavior separately; that implementation is not decided by this scaling policy.
+- Confirm actual scale-to-zero behavior and costs for the selected Azure Container Apps plan/configuration. Zero active replicas does not necessarily mean zero overall resource, networking, registry, logging, or database costs.
+- If measured user experience suffers from cold starts, revisit the minimum replica count through a separately approved architecture decision.
+
+**Rationale:** Traffic is expected to be low or intermittent for a personal portfolio. Using Vercel caching where possible while permitting Azure Container Apps to scale down reduces idle compute usage and prioritizes the student's constrained cloud budget.
+
+**Explicitly deferred:** Exact HTTP scale triggers, idle/cooldown settings, max replica count, cold-start measurements, health checks, HTTP timeout and retry behavior, cost monitoring, and pre-rendering strategy.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
@@ -909,7 +943,7 @@ Azure Container Apps
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
-- Azure Container Apps scaling, availability, monitoring, and Dockerfile/registry/deployment configuration.
+- Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
 ## 5. Change Policy
 
