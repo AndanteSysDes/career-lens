@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.25.0
+version: 0.26.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -807,12 +807,29 @@ These routes remain illustrative; the final endpoint paths are decided separatel
 
 **Explicitly deferred:** Exact validation implementation, error `type` URI, localized error messaging, repeated/ambiguous query parameter handling, and final API endpoint definitions.
 
+### AD-026 — Java 25 LTS for Spring Boot backend (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Use **Java 25 LTS** as the target language and runtime release for the Spring Boot backend in Phase 1, rather than the latest non-LTS Java release (Java 27 as of December 2026).
+
+**Guidelines:**
+- Configure the backend build to compile for Java 25 and use an appropriate JDK 25 toolchain locally and in CI.
+- Run the deployed Spring Boot service on a maintained Java 25 JRE/JDK base image; use supported, patched runtime/container builds.
+- Use only language and library APIs supported by the selected Java 25 release; preview features are not required.
+- Verify Spring Boot, build tooling, Hibernate, Flyway, Testcontainers, PostgreSQL JDBC driver, container image, and relevant dependencies for Java 25 compatibility when their exact versions are selected.
+- Consistently document the chosen Java release for contributors and AI-assisted implementation. Do not mix compilation target and production Java releases without an explicit decision.
+
+**Rationale:** Java 25 is the latest LTS Java release available at decision time and offers a stable, long-supported baseline while enabling modern Java features beyond Java 8. CareerLens favors maintainability over non-LTS feature adoption.
+
+**Explicitly deferred:** JDK vendor/distribution, update/patch version, precise Spring Boot release, Maven/Gradle choice, Java runtime image and container configuration, dependency/version pinning, and upgrade cadence.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
-- Detailed Java naming conventions, dependency versions, exception/transaction conventions, and test/CI execution configuration.
+- Detailed Java naming conventions, JDK distribution and dependency versions, build tooling, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
