@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.26.0
+version: 0.27.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -822,14 +822,32 @@ These routes remain illustrative; the final endpoint paths are decided separatel
 
 **Rationale:** Java 25 is the latest LTS Java release available at decision time and offers a stable, long-supported baseline while enabling modern Java features beyond Java 8. CareerLens favors maintainability over non-LTS feature adoption.
 
-**Explicitly deferred:** JDK vendor/distribution, update/patch version, precise Spring Boot release, Maven/Gradle choice, Java runtime image and container configuration, dependency/version pinning, and upgrade cadence.
+**Explicitly deferred:** JDK vendor/distribution, update/patch version, precise Spring Boot release, Java runtime image and container configuration, dependency/version pinning, and upgrade cadence. The build tool is decided in AD-027.
+
+### AD-027 — Maven with Maven Wrapper for the Java backend (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Use **Apache Maven** as the build and dependency-management tool for the Phase 1 Spring Boot backend. Keep the Maven project in the approved monorepo's `backend/` directory, with a `pom.xml` and **Maven Wrapper** (`mvnw`, `mvnw.cmd`, and `.mvn/wrapper/`) so local development and CI can use a consistent Maven distribution.
+
+**Guidelines:**
+- Use a single, conventional Maven Spring Boot application in `backend/`; no Gradle build or unnecessary multi-module Maven setup for Phase 1.
+- Configure compilation and tests for the approved **Java 25 LTS** baseline (AD-026).
+- Use Spring Boot dependency management/BOM for aligned dependency versions where suitable; avoid unreviewed dependency upgrades.
+- Execute local and GitHub Actions backend build/test steps via the checked-in Maven Wrapper, pinning and verifying a compatible Maven version during implementation.
+- Include test execution (JUnit and the Testcontainers/PostgreSQL integration tests from AD-022) in the appropriate Maven build/CI workflow.
+- Keep generated build artifacts such as `target/` out of source control; retain human-reviewable build configuration.
+
+**Rationale:** Maven provides predictable, conventional Spring Boot builds with minimal configuration overhead. The Maven Wrapper makes the build reproducible for contributors, CI, and AI-assisted development.
+
+**Explicitly deferred:** Exact Maven/Wrapper version, Spring Boot release, Maven plugin and dependency versions, Java 25 JDK distribution, GitHub Actions pipeline details, and final deployment packaging.
 
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
-- Detailed Java naming conventions, JDK distribution and dependency versions, build tooling, exception/transaction conventions, and test/CI execution configuration.
+- Detailed Java naming conventions, JDK distribution, Spring Boot/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
