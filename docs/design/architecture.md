@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.37.0
+version: 0.38.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -1136,6 +1136,30 @@ The example is illustrative, not the final DTO field schema.
 **Rationale:** An individual portfolio is expected to contain a manageable number of entries. One lightweight response minimizes unnecessary API machinery and fits the existing client-side filtering requirement.
 
 **Explicitly deferred:** Final summary DTO fields, exact ordering tie-breakers, maximum practical list size/response-size monitoring, and any future pagination design.
+
+### AD-038 — Complete implementation-critical basic design before AI-assisted coding (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Finish and review the **implementation-critical Phase 1 basic design** before starting AI-agent implementation, instead of treating basic design as complete and resolving essential architecture contracts ad hoc during coding. This is a **planning and approval-gate decision**, not approval of any currently deferred technical choices. The overall design document remains **Draft** until the project owner approves the completed basic design.
+
+**Priority before starting implementation:**
+1. **Database physical design:** model the Phase 1 entities, translation/junction/image/link tables, keys, foreign keys, constraints, indexes, date precision and publication rules sufficiently for initial Flyway migrations.
+2. **REST API contract:** finalize public endpoint paths, request/response field definitions for profile, skills, project list/detail and contact; invalid input, translation fallback signaling, 404/400 and RFC 9457 error mapping, and published-only behavior.
+3. **Contact delivery and abuse controls:** define the Next.js Server Action to Java API contract, input validation, honeypot, rate-limit strategy/identity, secure delivery and error behavior.
+4. **Build, deployment and operational essentials:** minimum viable version pinning/CI checks, secrets strategy, Azure scale-to-zero and startup compatibility, and Next.js pre-rendering/ISR cache-error behavior.
+5. **Verification:** specify the core unit/integration/contract tests and an initial implementation sequence with reviewable PR-sized increments.
+
+**Working agreement:**
+- Consolidate open questions into **coherent design deliverables** rather than prolonging decisions about every low-level setting. Propose sensible implementation defaults for minor details, clearly marking anything not yet approved.
+- Review unresolved **material tradeoffs** with the project owner, one focused decision at a time. Do not silently change approved requirements (v1.0.0) or reinterpret an implementation preference as authorization to change scope.
+- Complete and present an explicit readiness checklist before marking basic design Approved or asking the coding agent to begin the first implementation feature.
+- Exact patch versions, naming choices, library microconfigurations and other non-critical knobs may be selected during implementation **when doing so does not contradict any approved requirement or architecture decision**.
+- Once the project owner approves the completed basic design, proceed to small, tested, reviewable implementation steps as required by the existing project working agreement.
+
+**Rationale:** Completing the shared data model and integration contracts up front reduces costly divergence among Next.js, Spring Boot and PostgreSQL while keeping minor coding choices out of the basic-design approval process.
+
+**Explicitly deferred:** The technical results and exact settings within the priority areas above; AD-038 authorizes the sequence and approval threshold only.
 
 ## 4. Open Basic-design Topics
 
