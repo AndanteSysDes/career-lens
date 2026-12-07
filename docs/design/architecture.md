@@ -1,9 +1,9 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.24.0
+version: 0.25.0
 status: draft
 scope: Phase 1
-last_updated: 2026-12-06
+last_updated: 2026-12-07
 language: en
 source_requirements: ../requirements/phase1.md
 ---
@@ -777,6 +777,36 @@ Here, day `01` is a normalized storage value for a month-precision date, **not a
 
 **Explicitly deferred:** The specific Markdown library, optional syntax extensions (e.g. tables), code highlighting, styling and the exact implementation of link/URL safety checks.
 
+### AD-025 — Strict validation of required API language parameter (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** For localized public REST API reads, require the explicit `lang` query parameter approved in AD-013. If it is **missing**, empty, or specifies a value outside the Phase 1 supported values `en` and `ja`, respond with **HTTP 400 Bad Request** rather than silently selecting English.
+
+**Illustrative requests and outcomes:**
+
+```text
+GET /api/v1/projects?lang=en  → normal English request
+GET /api/v1/projects?lang=ja  → normal Japanese request
+GET /api/v1/projects          → 400 Bad Request
+GET /api/v1/projects?lang=fr  → 400 Bad Request
+GET /api/v1/projects?lang=    → 400 Bad Request
+```
+
+These routes remain illustrative; the final endpoint paths are decided separately.
+
+**Guidelines:**
+- Validate the requested locale at the Spring Boot HTTP boundary, enforcing `en` and `ja` as supported Phase 1 API language identifiers.
+- Respond to invalid or absent language selection with an RFC 9457 Problem Details error representation in line with AD-010. Avoid disclosing internal implementation details.
+- Ensure Next.js always passes its route language explicitly, making incorrect frontend-to-backend calls observable during testing.
+- Do **not** confuse invalid/missing language parameters with **AD-015**: an otherwise valid `lang=ja` request may still fall back to an English translation if its Japanese content record is missing, while recording the translation gap.
+- The root website redirect to `/en` remains unchanged and is independent of the API's strict required parameter.
+- Future language support, including Swedish, requires a separately approved expansion of the supported language contract; `lang=sv` is invalid during Phase 1.
+
+**Rationale:** An explicit, mandatory locale contract prevents accidental delivery of the wrong language due to a missing query parameter and simplifies correctness checks for server-side Next.js data fetching and caching.
+
+**Explicitly deferred:** Exact validation implementation, error `type` URI, localized error messaging, repeated/ambiguous query parameter handling, and final API endpoint definitions.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
@@ -784,7 +814,7 @@ Here, day `01` is a normalized storage value for a month-precision date, **not a
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, dependency versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
-- Final REST API endpoint paths/contracts, missing/invalid language parameter behavior, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Availability, monitoring, and deployment configuration.
 
 ## 5. Change Policy
