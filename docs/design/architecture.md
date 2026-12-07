@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.32.0
+version: 0.33.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -984,6 +984,36 @@ Vercel / Next.js build
 
 **Explicitly deferred:** Inventory of reusable components and design assets; detailed adaptation plans, package compatibility checks, and exact file migration steps during incremental implementation.
 
+### AD-033 — URI-path versioning for the public REST API (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Prefix the Spring Boot public REST API paths with **`/api/v1/`**. This applies to public read endpoints for the portfolio and the Contact submission endpoint, establishing a visible **v1** API contract for the Phase 1 application.
+
+**Illustrative endpoint layout:**
+
+```http
+GET  /api/v1/profile?lang=en
+GET  /api/v1/skills?lang=en
+GET  /api/v1/projects?lang=en
+GET  /api/v1/projects/{slug}?lang=en
+POST /api/v1/contact
+```
+
+These illustrate the agreed URI version prefix and existing resource-based API direction (AD-014); final exact endpoint names, method-specific DTO schemas, request and response examples, validation constraints, and error mappings remain subject to API contract design.
+
+**Guidelines:**
+- Define HTTP endpoint mappings under the `/api/v1` base path in the Spring Boot controllers. The Next.js backend integration calls those same versioned paths.
+- Apply the same version prefix to both supported localized reads and the public Contact submission path; Contact itself does not require the `lang` query parameter unless separately agreed.
+- Preserve the strict required `lang=en|ja` query parameter for localized reads (AD-025); versioning does not change language selection.
+- Version the API routes independently of public website paths (e.g. `/en/projects/{slug}` and `/ja/projects/{slug}` remain unchanged).
+- Maintain consistent HTTP status and error handling (AD-009/AD-010); do not use response-envelope versioning as a substitute for the URI prefix.
+- Consider a new major URI version (e.g. `/api/v2/`) only for a future incompatible contract change. Supporting parallel major versions is an option, not a Phase 1 requirement; do not implement unused `v2` routes.
+
+**Rationale:** An explicit version prefix clarifies the API contract for clients and provides a straightforward path to evolve incompatible contracts without immediately breaking existing client URLs.
+
+**Explicitly deferred:** Final resource endpoint contracts/DTOs, detailed validation mappings, optional API documentation tooling, and any actual future version migration policy.
+
 ## 4. Open Basic-design Topics
 
 - Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
@@ -991,7 +1021,7 @@ Vercel / Next.js build
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
-- Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
 ## 5. Change Policy
