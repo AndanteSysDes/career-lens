@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.34.0
+version: 0.35.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -1049,6 +1049,32 @@ ProjectLink
 
 **Explicitly deferred:** Exact DDL, null/empty caption rules, JPA mappings, seed data, localized link-label conventions, and final DTO contracts.
 
+### AD-035 — Separate project summary and project detail response DTOs (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Expose **distinct public response DTOs** for a project collection/list and a single Project Detail resource. The project list response contains only the data needed to render and filter project summaries; long-form Markdown/detail sections are retrieved using the separate detail endpoint. Do not return all long-form project content within the project list.
+
+**Illustrative endpoints:**
+
+```http
+GET /api/v1/projects?lang=en           -> JSON array of ProjectSummaryResponse
+GET /api/v1/projects/{slug}?lang=en    -> ProjectDetailResponse JSON object
+```
+
+**Guidelines:**
+- Use a purpose-built `ProjectSummaryResponse` (or clearly equivalent name) for each published list item, including the identifiers/slug, localized title and summary, classification, normalized period/precision, and the lightweight presentation metadata needed by cards and client-side filtering.
+- Use a purpose-built `ProjectDetailResponse` (or equivalent) with the full localized Project Detail content specified in Phase 1 requirements, including role, overview, architecture, development process, challenges, solutions, results and applicable images, links and technologies/skills.
+- The detail endpoint may repeat summary fields where necessary for a complete self-contained detail page; it should not require the browser to obtain the list just to render a detail resource.
+- Continue to exclude unpublished projects from all public list/detail responses. Continue to request only one language per response (AD-011/AD-013/AD-025), with the approved translation fallback behavior (AD-015).
+- Preserve the previously approved **client-side single-select parent/subcategory filtering** of the fetched published project list (AD-002). Project detail lookup is by shared slug (AD-012).
+- Do not expose JPA entities directly; map persistence entities to API DTOs at the backend boundary, consistent with AD-005/AD-009. Use unwrapped resource JSON and the established `/api/v1/` prefix (AD-009/AD-033).
+- Exact field types, required/optional fields, fallback language metadata, sorting tie-breakers and list pagination are not fixed by this decision and will be resolved in the API contract during implementation.
+
+**Rationale:** Lightweight list DTOs reduce unnecessary network transfer and rendering work when displaying and filtering many project cards, while full detail DTOs remain expressive and self-contained for project detail pages.
+
+**Explicitly deferred:** Final JSON schema, collection pagination decision, concrete response DTO class names, metadata for locale fallback, field nullability and project image/link representation.
+
 ## 4. Open Basic-design Topics
 
 - Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
@@ -1056,7 +1082,7 @@ ProjectLink
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including image/link translation mappings, junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
-- Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
+- Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete summary/detail DTO field schemas, collection/pagination contracts, and detailed Problem Details mappings.
 - Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
 ## 5. Change Policy
