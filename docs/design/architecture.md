@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.28.0
+version: 0.29.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -863,6 +863,44 @@ These routes remain illustrative; the final endpoint paths are decided separatel
 
 **Explicitly deferred:** Exact Spring Boot 4.2.x patch version, individual starter and library dependencies, Maven plugin versions, upgrade/pinning process, and platform-specific packaging.
 
+### AD-029 — Dockerfile-based backend containerization (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Package the Spring Boot backend as a **Docker image defined by a version-controlled Dockerfile**, rather than relying on Cloud Native Buildpacks (`spring-boot:build-image`) as the primary image construction method. Deploy that image to the approved Azure Container Apps service.
+
+**Build and deployment flow:**
+
+```text
+Java 25 / Maven backend in backend/
+        |
+        | compile, test, package (Maven Wrapper)
+        v
+Spring Boot runnable JAR
+        |
+        | Dockerfile image build
+        v
+Container image in a registry
+        |
+        | GitHub Actions delivery
+        v
+Azure Container Apps
+```
+
+**Guidelines:**
+- Keep the Dockerfile and any related container configuration in version control as part of the backend implementation.
+- Use a supported, maintained Java 25 runtime base image, with versions/digests pinned and updated when needed.
+- Package and run the approved Java 25 + Spring Boot 4.2.x application (AD-026/AD-028); build with Maven and Maven Wrapper (AD-027).
+- Prefer a slim production runtime image without unnecessary build tools. A multistage Dockerfile is permitted where useful but is not required by this decision.
+- Never embed database credentials, Resend API keys, or other secrets in image layers, Dockerfile source, or build arguments; inject protected runtime configuration through deployment settings.
+- Build, test, and publish the image through the backend GitHub Actions CI/CD workflow; deploy to Azure Container Apps as an independently deployable monorepo component (AD-004).
+- Ensure correct container port binding, startup readiness and health behavior in deployment configuration; the exact values are deferred to deployment design.
+- Do not use Cloud Native Buildpacks as the Phase 1 default image-building workflow. Reevaluate only if a concrete need arises.
+
+**Rationale:** An explicit Dockerfile makes the Java runtime and deployment artifact reviewable and demonstrates practical containerization knowledge. It also provides straightforward control of the production runtime image and Azure Container Apps packaging.
+
+**Explicitly deferred:** Dockerfile stages, exact base-image vendor/tag/digest, container registry choice, image tagging/signing, exposed port, runtime user, resource limits, startup/liveness/readiness checks, CI/CD commands, and Azure deployment configuration.
+
 ## 4. Open Basic-design Topics
 
 - Concrete ISR/data-cache implementation for dynamic route pages, exact revalidation intervals, and stale-data/error behavior.
@@ -871,7 +909,7 @@ These routes remain illustrative; the final endpoint paths are decided separatel
 - Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
 - Remaining database physical schema (including junction keys, date/precision and classification constraints, and indexes); Flyway execution orchestration, seed script details, and migration safety procedures.
 - Final REST API endpoint paths/contracts, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete DTO schemas, collection/pagination contracts, and detailed Problem Details mappings.
-- Availability, monitoring, and deployment configuration.
+- Azure Container Apps scaling, availability, monitoring, and Dockerfile/registry/deployment configuration.
 
 ## 5. Change Policy
 
