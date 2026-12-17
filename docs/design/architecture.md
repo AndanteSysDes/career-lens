@@ -1,6 +1,6 @@
 ---
 document: CareerLens Portfolio — Architecture Design
-version: 0.38.0
+version: 0.39.0
 status: draft
 scope: Phase 1
 last_updated: 2026-12-07
@@ -1161,12 +1161,43 @@ The example is illustrative, not the final DTO field schema.
 
 **Explicitly deferred:** The technical results and exact settings within the priority areas above; AD-038 authorizes the sequence and approval threshold only.
 
+### AD-039 — Codex implementation and GitHub Copilot PR review workflow (Approved)
+
+**Decision date:** 2026-12-07
+
+**Decision:** Adopt a repository-wide **Issue → dedicated working branch → Codex implementation → pull request → GitHub Actions checks and automated GitHub Copilot review → human owner merge** workflow for the future CareerLens implementation. The coding agent is **Codex**, Copilot is an **advisory independent code reviewer**, and the repository owner retains final merge authority.
+
+**Authoritative workflow files:**
+- `docs/development/workflow.md`: full issue/branch/PR/review/merge procedure and repository-settings checklist.
+- `AGENTS.md`: standing project instructions for Codex and other code agents.
+- `.github/copilot-instructions.md`: repository-specific PR code review standards.
+- `.github/pull_request_template.md`: small-PR checklist and verification evidence.
+
+**Required policy:**
+1. Organize work in small, Issue-scoped increments with acceptance criteria and applicable requirement/design references. Prefer one feature or fix per PR.
+2. **Always create a working branch from current `main`** for code, infrastructure or documentation changes. Never directly push implementation to `main`; submit a PR instead. Use practical names such as `feat/<issue>-name`, `fix/<issue>-name`, `docs/<issue>-name`.
+3. Codex may implement, test, commit and prepare a PR within an authorized task. It must not merge or enable auto-merge without explicit permission.
+4. Configure GitHub Copilot to **automatically review new PRs**, and enable **Review new pushes** so that additional commits trigger another review, subject to repository/account capabilities and usage entitlement. Resolve or explain feedback; AI review is advisory and does not replace human judgment.
+5. Configure GitHub Actions automated verification appropriate to the changed part of the monorepo. The backend uses Maven Wrapper, JUnit 5 and PostgreSQL/Testcontainers integration tests; the frontend uses its approved lint/typecheck/test/build checks. Failures must be resolved before merge.
+6. Apply a GitHub **branch ruleset/protection rule** to `main` requiring PRs and appropriate passing CI checks (once available), and restrict direct pushes/bypasses. Rules and status checks require actual GitHub settings and workflow configuration.
+7. The **owner explicitly reviews and decides all merges**; prefer squash-merging small feature PRs. Do not configure mandatory third-party human approvals in a way that blocks a sole owner from merging their own PRs.
+8. Never silently change approved requirements, add unnecessary dependencies, commit secrets, remove tests, or broaden feature scope. PRs must explain changes, tests performed, how to verify, and relevant risks.
+9. Respect AD-038: **no feature implementation begins until the implementation-critical basic design is completed, reviewed and approved, and an implementation task is explicitly authorized**.
+
+**Distinguish policy from activation:** This AD approves the **desired workflow**, not a claim that branch protection, Copilot automatic review, CI workflows, check requirements or the Codex environment have already been configured. These must be configured and verified separately before relying on them as enforced controls. Instructions files alone do not enable GitHub settings.
+
+**Rationale:** An auditable, human-gated PR lifecycle allows Codex to accelerate implementation while Copilot identifies issues, CI verifies behavior and the owner retains the design and quality decisions. The rules reinforce the previously approved requirements' incremental development guidelines.
+
+**Requirements consistency:** These are implementation-process details consistent with approved Phase 1 requirements v1.0.0, especially Section 18. The requirements file remains unchanged.
+
+**Explicitly deferred:** Exact CI workflow YAML and stable job names, actual branch ruleset configuration and verification, Copilot entitlement and automatic review activation, Codex environment/authorization setup, and issue/branch/PR automation beyond the agreed process.
+
 ## 4. Open Basic-design Topics
 
 - Concrete build-time pre-rendering and ISR/data-cache implementation, new-slug behavior, exact revalidation intervals, and stale-data/error behavior.
 - Concrete Markdown renderer library, safe-link handling, and formatting details.
 - Contact-form Server Action and backend endpoint details, trusted-proxy handling, and rate-limit configuration.
-- Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and test/CI execution configuration.
+- Detailed Java naming conventions, JDK distribution, Spring Boot 4.2.x patch/dependency/Maven versions, exception/transaction conventions, and CI execution/check configuration plus GitHub branch ruleset/Copilot auto-review activation (AD-039).
 - Remaining database physical schema (including image/link translation mappings, junction keys, date/precision and classification constraints, and indexes); startup Flyway configuration, seed script details, and migration safety procedures.
 - Final REST API endpoint names/contracts under the approved `/api/v1/` prefix, language parameter validation implementation, fallback metadata and completeness checks, slug URL/API details, concrete summary/detail DTO field schemas, stable collection ordering, and detailed Problem Details mappings (project list pagination excluded by AD-037).
 - Azure Container Apps scale-to-zero trigger/limits, availability, monitoring, and Dockerfile/registry/deployment configuration.
